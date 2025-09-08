@@ -1,0 +1,47 @@
+name: Optimized Build with Ninja
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/**'
+      - 'src/**'
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - 'src/**'
+jobs:
+  build:
+    runs-on: ubuntu-22.04  # Especifica explicitamente ubuntu-22.04
+    strategy:
+      matrix:
+        mode: ['PRE']  # Mantém a configuração de modo, se necessário
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libnsl-dev
+
+      - name: Cache CMake build files
+        uses: actions/cache@v4  # Atualizado para v3
+        with:
+          path: build
+          key: ${{ runner.os }}-cmake-build-${{ hashFiles('**/CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-cmake-build-
+
+      - name: Configure CMake with Ninja
+        run: |
+          mkdir -p build
+          cd build
+          cmake -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DBUILDBOT=ON -DPRERE=ON ..
+
+      - name: Build with Ninja (Parallel)
+        run: |
+          cd build
+          ninja -j $(nproc)
